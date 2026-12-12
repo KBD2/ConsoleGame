@@ -1,0 +1,1 @@
+java --enable-native-access=ALL-UNNAMED -jar ./target/ConsoleGame-1.0-SNAPSHOT.jar
