@@ -1,10 +1,13 @@
 package net.kbd2.consolegame.gfx;
 
+import com.sun.jna.IntegerType;
 import com.sun.jna.platform.win32.WinDef;
 import net.kbd2.consolegame.ConsoleGame;
 import net.kbd2.consolegame.gfx.sprite.Sprite;
 import net.kbd2.consolegame.level.Level;
+import net.kbd2.consolegame.level.generation.QuadNode;
 import net.kbd2.consolegame.level.object.TileObject;
+import net.kbd2.consolegame.util.RandUtil;
 import net.kbd2.consolegame.util.Rect;
 import net.kbd2.consolegame.util.WinApi;
 import net.kbd2.consolegame.util.vec.Vec2i;
@@ -69,12 +72,30 @@ public class Renderer {
 
     private void drawSprite(int x, int y, Sprite sprite) {
         boundsCheck(x, y);
-        this.buffer[y][x] = new RenderedChar(sprite.character(), sprite.colour());
+        if (this.buffer[y][x] == null) {
+            this.buffer[y][x] = new RenderedChar(sprite.character(), sprite.colour());
+        } else {
+            this.buffer[y][x].character = sprite.character();
+            this.buffer[y][x].foreground = sprite.colour();
+        }
     }
 
     private void drawChar(int x, int y, char character) {
         boundsCheck(x, y);
-        this.buffer[y][x] = new RenderedChar(character, Colour.WHITE);
+        if (this.buffer[y][x] == null) {
+            this.buffer[y][x] = new RenderedChar(character, Colour.WHITE);
+        } else {
+            this.buffer[y][x].character = character;
+        }
+    }
+
+    private void setBackground(int x, int y, Colour colour) {
+        boundsCheck(x, y);
+        if (this.buffer[y][x] == null) {
+            this.buffer[y][x] = new RenderedChar(' ', Colour.WHITE, colour);
+        } else {
+            this.buffer[y][x].background = colour;
+        }
     }
 
     private void drawString(int x, int y, String string) {
@@ -85,13 +106,13 @@ public class Renderer {
 
     private void drawHorizLine(int x, int y, int width, char character) {
         for (int dx = 0; dx < width; dx++) {
-            this.buffer[y][x + dx] = new RenderedChar(character, Colour.WHITE);
+            drawChar(x + dx, y, character);
         }
     }
 
     private void drawVertLine(int x, int y, int height, char character) {
         for (int dy = 0; dy < height; dy++) {
-            this.buffer[y + dy][x] = new RenderedChar(character, Colour.WHITE);
+            drawChar(x, y + dy, character);
         }
     }
 
@@ -131,7 +152,7 @@ public class Renderer {
 
         drawBorder();
 
-        Vec2i player = level.getPlayerPos();
+        Vec2i player = level.getPlayer().getPosition();
 
         Vec2i camPos = player.copy().sub(58 / 2, 28 / 2);
         for (int y = 0; y < this.gameWindow.height; y++) {
@@ -150,8 +171,8 @@ public class Renderer {
 
         drawSprite(player.getX() - camPos.getX() + this.gameWindow.x1, player.getY() - camPos.getY() + this.gameWindow.y1, new Sprite('X', Colour.WHITE));
 
-        drawString(this.infoWindow.x1, this.infoWindow.y1, String.format("%d, %d", level.getPlayerPos().getX(), level.getPlayerPos().getY()));
-        TileObject object = level.getObject(level.getPlayerPos().getX(), level.getPlayerPos().getY());
+        drawString(this.infoWindow.x1, this.infoWindow.y1, String.format("%d, %d", level.getPlayer().getX(), level.getPlayer().getY()));
+        TileObject object = level.getObject(level.getPlayer().getX(), level.getPlayer().getY());
         if (object != null) {
             drawString(this.infoWindow.x1, this.infoWindow.y1 + 1, object.getSprite().toString());
         }
@@ -167,6 +188,33 @@ public class Renderer {
         }
         this.nanos = newNanos;
 
+        this.output.output(buffer);
+    }
+
+    private void renderNode(QuadNode node, int x, int y) {
+        if (!node.isSubdivided()) {
+            drawString(x, y, Integer.toString(node.size));
+            for (int dy = 0; dy < node.size; dy++) {
+                for (int dx = 0; dx < 2 * (node.size); dx++) {
+                    setBackground(x + dx, y + dy, node.debugColour);
+                }
+            }
+            return;
+        }
+        QuadNode[] children = node.getChildren();
+        for (int i = 0; i < 4; i++) {
+            int cx = i % 2;
+            int cy = i / 2;
+            QuadNode child = children[i];
+            renderNode(child, x + cx * node.size, y + cy * (node.size / 2));
+        }
+    }
+
+    public void renderQuadTree(QuadNode tree) {
+        for (RenderedChar[] row : this.buffer) {
+            Arrays.fill(row, null);
+        }
+        renderNode(tree, 0, 0);
         this.output.output(buffer);
     }
 }

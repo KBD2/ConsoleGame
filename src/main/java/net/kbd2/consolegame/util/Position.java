@@ -13,6 +13,22 @@ public class Position extends Vec2i {
         return new Position(this.x, this.y);
     }
 
+    public Position add(Vec2i other) {
+        return (Position) super.add(other);
+    }
+
+    public Position add(int x, int y) {
+        return (Position) super.add(x, y);
+    }
+
+    public Position sub(Vec2i other) {
+        return (Position) super.sub(other);
+    }
+
+    public Position sub(int x, int y) {
+        return (Position) super.sub(x, y);
+    }
+
     public int hashCode() {
         return Objects.hash(this.x, this.y);
     }

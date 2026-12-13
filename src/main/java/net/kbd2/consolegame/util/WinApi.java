@@ -4,6 +4,7 @@ import com.sun.jna.Function;
 import com.sun.jna.WString;
 import com.sun.jna.platform.win32.WinDef;
 import com.sun.jna.platform.win32.WinNT;
+import net.kbd2.consolegame.ConsoleGame;
 
 // https://stackoverflow.com/questions/52767585/how-can-you-use-vt100-escape-codes-in-java-on-windows#comment92458018_52767586 was helpful
 public class WinApi {
@@ -45,5 +46,10 @@ public class WinApi {
     private static final Function findWindowWFunc = Function.getFunction("user32", "FindWindowW");
     public static WinDef.HWND findWindowW(String title) {
         return (WinDef.HWND) findWindowWFunc.invoke(WinDef.HWND.class, new Object[]{null, new WString(title)});
+    }
+
+    public static boolean isTerminalFocused() {
+        WinDef.HWND foreground = WinApi.getForegroundWindow();
+        return foreground != null && foreground.getPointer().equals(WinApi.findWindowW(ConsoleGame.TITLE).getPointer());
     }
 }

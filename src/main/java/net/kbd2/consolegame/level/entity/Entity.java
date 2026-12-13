@@ -13,6 +13,14 @@ public class Entity {
         return this.position.copy();
     }
 
+    public int getX() {
+        return this.position.getX();
+    }
+
+    public int getY() {
+        return this.position.getY();
+    }
+
     public void move(Position newPosition) {
         this.position = newPosition.copy();
     }

@@ -6,6 +6,7 @@ public class TerminalOutput {
     private static final String BEGIN_SYNC = "\u001b[?2026h";
     private static final String END_SYNC = "\u001b[?2026l";
     private static final String SCROLL_UP = "\u001b[1S";
+    private static final String RESET = "\u001b[0m";
 
     public static final int TERMINAL_WIDTH = 120;
     public static final int TERMINAL_HEIGHT = 30;
@@ -32,6 +33,9 @@ public class TerminalOutput {
     private static String fgColour(Colour colour) {
         return String.format("\u001b[38;5;%dm", colour.index);
     }
+    private static String bgColour(Colour colour) {
+        return String.format("\u001b[48;5;%dm", colour.index);
+    }
 
     public void output(RenderedChar[][] buffer) {
         StringBuilder builder = new StringBuilder();
@@ -39,8 +43,14 @@ public class TerminalOutput {
             RenderedChar[] strings = buffer[i];
             for (RenderedChar point : strings) {
                 if (point != null) {
-                    builder.append(fgColour(point.colour));
+                    if (point.foreground != null) {
+                        builder.append(fgColour(point.foreground));
+                    }
+                    if (point.background != null) {
+                        builder.append(bgColour(point.background));
+                    }
                     builder.append(point.character);
+                    builder.append(RESET);
                 } else {
                     builder.append(' ');
                 }

@@ -1,12 +1,16 @@
 package net.kbd2.consolegame.level;
 
-import net.kbd2.consolegame.level.object.ambient.Grass;
-import net.kbd2.consolegame.level.room.Room;
-import net.kbd2.consolegame.level.tile.Tile;
+import net.kbd2.consolegame.level.entity.Entity;
+import net.kbd2.consolegame.level.entity.Player;
 import net.kbd2.consolegame.level.object.TileObject;
 import net.kbd2.consolegame.level.object.structure.Wall;
+import net.kbd2.consolegame.level.room.Room;
+import net.kbd2.consolegame.level.tile.Tile;
 import net.kbd2.consolegame.util.Position;
 import net.kbd2.consolegame.util.vec.Vec2i;
+
+import java.util.LinkedList;
+import java.util.List;
 
 public class Level {
     public final int roomsX;
@@ -14,7 +18,9 @@ public class Level {
     public final int width;
     public final int height;
 
-    private Position playerPos;
+    private List<Entity> entities;
+
+    private final Player player;
 
     private final Tile[][] tiles;
     private final Room[][] rooms;
@@ -36,11 +42,15 @@ public class Level {
                 this.rooms[y][x] = new Room();
             }
         }
-        this.playerPos = new Position(50, 50);
+
+        this.entities = new LinkedList<>();
+
+        this.player = new Player();
+        addEntity(this.player, new Position(50, 50));
     }
 
-    public Position getPlayerPos() {
-        return playerPos.copy();
+    public Player getPlayer() {
+        return this.player;
     }
 
     public Tile getTile(Vec2i pos) {
@@ -98,7 +108,13 @@ public class Level {
         }
     }
 
-    public void movePlayer(Position newPos) {
-        this.playerPos = newPos;
+    public void moveEntity(Entity entity, Position newPos) {
+        entity.move(newPos);
+    }
+
+    public Entity addEntity(Entity entity, Position position) {
+        entity.move(position);
+        this.entities.add(entity);
+        return entity;
     }
 }

@@ -26,7 +26,8 @@ public enum KeyCode {
     KEY_W(0x57),
     KEY_X(0x58),
     KEY_Y(0x59),
-    KEY_Z(0x5A);
+    KEY_Z(0x5A),
+    KEY_ESC(0x1B);
 
     public final int code;
 
