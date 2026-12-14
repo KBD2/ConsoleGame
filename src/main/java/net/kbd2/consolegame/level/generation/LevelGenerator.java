@@ -1,9 +1,15 @@
 package net.kbd2.consolegame.level.generation;
 
+import net.kbd2.consolegame.level.Level;
+import net.kbd2.consolegame.level.room.Room;
 import net.kbd2.consolegame.util.RandUtil;
+import net.kbd2.consolegame.util.vec.Vec2i;
+import org.apache.commons.lang3.tuple.Pair;
 
 import java.util.ArrayList;
 import java.util.List;
+
+import static net.kbd2.consolegame.ConsoleGame.debug;
 
 public class LevelGenerator {
     private final int exponent;
@@ -33,8 +39,26 @@ public class LevelGenerator {
         return getMaxIterations(exponent - 1) * 4 + 1;
     }
 
-    public void generate() {
-        this.tree = new QuadNode(Math.powExact(2, exponent));
+    private List<Pair<QuadNode, Vec2i>> mapLeaves(QuadNode node, int x, int y) {
+        if (!node.isSubdivided()) return List.of(Pair.of(node, new Vec2i(x, y)));
+        List<Pair<QuadNode, Vec2i>> flattened = new ArrayList<>();
+        QuadNode[] children = node.getChildren();
+        for (int i = 0; i < 4; i++) {
+            int cx = i % 2;
+            int cy = i / 2;
+            QuadNode child = children[i];
+            flattened.addAll(mapLeaves(child, x + cx * (node.size / 2), y + cy * (node.size / 2)));
+        }
+        return flattened;
+    }
+
+    public Level generate() {
+        debug("Generating level...");
+        int sizeUnits = Math.powExact(2, exponent);
+        Level level = new Level(sizeUnits, sizeUnits);
+
+        debug("- Generating quadtree");
+        this.tree = new QuadNode(sizeUnits);
         int maxIterations = getMaxIterations(this.exponent);
         int numIterations = Math.max(1, RandUtil.from(maxIterations / 3, maxIterations / 2));
         for (int i = 0; i < numIterations; i++) {
@@ -42,5 +66,19 @@ public class LevelGenerator {
             QuadNode selected = RandUtil.list(nodes);
             selected.subdivide();
         }
+
+        debug("- Creating rooms");
+        for (Pair<QuadNode, Vec2i> pair : mapLeaves(this.tree, 0, 0)) {
+            QuadNode node = pair.getLeft();
+            Vec2i position = pair.getRight();
+            Room room = new Room(position.getX() * Room.UNIT_WIDTH, position.getY() * Room.UNIT_HEIGHT, node.size, node.size);
+            level.addRoom(position.getX(), position.getY(), room);
+        }
+
+        debug("- Placing tiles");
+        level.generateTiles();
+
+        debug("Done.");
+        return level;
     }
 }

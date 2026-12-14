@@ -32,14 +32,20 @@ public class ConsoleGame {
 
     private static boolean genDebug = false;
 
+    public static void debug(String message) {
+        System.out.println(message);
+    }
+
     static void main() throws InterruptedException {
         renderer = new Renderer();
-        level = new Level(WIDTH, HEIGHT);
-        level.generate();
-        input = new InputHandler();
 
         generator = new LevelGenerator(3);
         generator.generate();
+
+        level = generator.generate();
+
+        input = new InputHandler();
+
 
         TerminalOutput.setWindowTitle(TITLE);
 
@@ -80,6 +86,8 @@ public class ConsoleGame {
     }
 
     private static boolean update() {
+        input.tick();
+
         if (moveCooldown > 0) {
             moveCooldown--;
             return true;
@@ -125,7 +133,7 @@ public class ConsoleGame {
             }
         }
 
-        if (input.keyDown(KeyCode.KEY_G)) {
+        if (input.keyPressed(KeyCode.KEY_G)) {
             generator.generate();
             genDebug = true;
         }

@@ -9,12 +9,13 @@ import net.kbd2.consolegame.level.tile.Tile;
 import net.kbd2.consolegame.util.Position;
 import net.kbd2.consolegame.util.vec.Vec2i;
 
+import java.util.ArrayList;
 import java.util.LinkedList;
 import java.util.List;
 
 public class Level {
-    public final int roomsX;
-    public final int roomsY;
+    public final int unitsX;
+    public final int unitsY;
     public final int width;
     public final int height;
 
@@ -23,30 +24,37 @@ public class Level {
     private final Player player;
 
     private final Tile[][] tiles;
-    private final Room[][] rooms;
+    private final Room[][] roomGrid;
+    private final List<Room> rooms;
 
-    public Level(int roomsX, int roomsY) {
-        this.roomsX = roomsX;
-        this.roomsY = roomsY;
-        this.width = this.roomsX * Room.WIDTH;
-        this.height = this.roomsY * Room.HEIGHT;
+    public Level(int unitsX, int unitsY) {
+        this.unitsX = unitsX;
+        this.unitsY = unitsY;
+        this.width = this.unitsX * Room.UNIT_WIDTH;
+        this.height = this.unitsY * Room.UNIT_HEIGHT;
         this.tiles = new Tile[this.height][this.width];
         for (int y = 0; y < height; y++) {
             for (int x = 0; x < width; x++) {
                 this.tiles[y][x] = new Tile(new Position(x, y));
             }
         }
-        this.rooms = new Room[this.height][this.width];
-        for (int y = 0; y < this.roomsY; y++) {
-            for (int x = 0; x < this.roomsX; x++) {
-                this.rooms[y][x] = new Room();
-            }
-        }
+
+        this.roomGrid = new Room[this.height][this.width];
+        this.rooms = new ArrayList<>();
 
         this.entities = new LinkedList<>();
 
         this.player = new Player();
         addEntity(this.player, new Position(50, 50));
+    }
+
+    public void addRoom(int x, int y, Room room) {
+        this.rooms.add(room);
+        for (int uy = 0; uy < room.heightUnits; uy++) {
+            for (int ux = 0; ux < room.widthUnits; ux++) {
+                this.roomGrid[y + uy][x + ux] = room;
+            }
+        }
     }
 
     public Player getPlayer() {
@@ -80,21 +88,17 @@ public class Level {
     }
 
     public boolean blocks(int x, int y) {
+        if (true) return false;
         TileObject object = getObject(x, y);
         if (object != null) return object.blocks();
         return false;
     }
 
-    public void generate() {
-        for (int y = 0; y < this.roomsY; y++) {
-            for (int x = 0; x < this.roomsX; x++) {
-                Room room = this.rooms[y][x];
-                int levelX = x * Room.WIDTH;
-                int levelY = y * Room.HEIGHT;
-                for (int rY = 0; rY < Room.HEIGHT; rY++) {
-                    for (int rX = 0; rX < Room.WIDTH; rX++) {
-                        this.tiles[levelY + rY][levelX + rX].replaceObject(room.getObject(rX, rY));
-                    }
+    public void generateTiles() {
+        for (Room room : this.rooms) {
+            for (int rY = 0; rY < room.height; rY++) {
+                for (int rX = 0; rX < room.width; rX++) {
+                    this.tiles[room.y + rY][room.x + rX].replaceObject(room.getObject(rX, rY));
                 }
             }
         }
