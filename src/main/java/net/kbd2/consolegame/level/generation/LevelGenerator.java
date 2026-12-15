@@ -2,6 +2,7 @@ package net.kbd2.consolegame.level.generation;
 
 import net.kbd2.consolegame.level.Level;
 import net.kbd2.consolegame.level.room.Room;
+import net.kbd2.consolegame.level.room.RoomConfiguration;
 import net.kbd2.consolegame.util.RandUtil;
 import net.kbd2.consolegame.util.vec.Vec2i;
 import org.apache.commons.lang3.tuple.Pair;
@@ -52,6 +53,17 @@ public class LevelGenerator {
         return flattened;
     }
 
+    public RoomConfiguration getConfiguration(Pair<QuadNode, Vec2i> placement) {
+        QuadNode node = placement.getLeft();
+        Vec2i pos = placement.getRight();
+        return switch(node.size) {
+            case 4 -> RoomConfiguration.LARGE;
+            case 2 -> RoomConfiguration.MEDIUM;
+            case 1 -> RoomConfiguration.SMALL;
+            default -> RoomConfiguration.SMALL;
+        };
+    }
+
     public Level generate() {
         debug("Generating level...");
         int sizeUnits = Math.powExact(2, exponent);
@@ -60,7 +72,7 @@ public class LevelGenerator {
         debug("- Generating quadtree");
         this.tree = new QuadNode(sizeUnits);
         int maxIterations = getMaxIterations(this.exponent);
-        int numIterations = Math.max(1, RandUtil.from(maxIterations / 3, maxIterations / 2));
+        int numIterations = Math.max(3, RandUtil.from(maxIterations / 3, 3 * maxIterations / 4));
         for (int i = 0; i < numIterations; i++) {
             List<QuadNode> nodes = getSubdividable(this.tree);
             QuadNode selected = RandUtil.list(nodes);
@@ -71,8 +83,9 @@ public class LevelGenerator {
         for (Pair<QuadNode, Vec2i> pair : mapLeaves(this.tree, 0, 0)) {
             QuadNode node = pair.getLeft();
             Vec2i position = pair.getRight();
-            Room room = new Room(position.getX() * Room.UNIT_WIDTH, position.getY() * Room.UNIT_HEIGHT, node.size, node.size);
-            level.addRoom(position.getX(), position.getY(), room);
+            RoomConfiguration configuration = getConfiguration(pair);
+            Room room = new Room(node, position, configuration);
+            level.addRoom(position, room);
         }
 
         debug("- Placing tiles");

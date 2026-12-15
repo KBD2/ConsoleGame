@@ -39,7 +39,7 @@ public class ConsoleGame {
     static void main() throws InterruptedException {
         renderer = new Renderer();
 
-        generator = new LevelGenerator(3);
+        generator = new LevelGenerator(2);
         generator.generate();
 
         level = generator.generate();
@@ -140,7 +140,7 @@ public class ConsoleGame {
 
         if (moved && !level.blocks(newPos)) {
             player.move(newPos);
-            moveCooldown = 3;
+            moveCooldown = 0;//3;
         }
         return true;
     }

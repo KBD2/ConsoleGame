@@ -1,8 +1,11 @@
 package net.kbd2.consolegame.level.room;
 
+import net.kbd2.consolegame.level.generation.QuadNode;
 import net.kbd2.consolegame.level.object.TileObject;
 import net.kbd2.consolegame.level.object.ambient.Grass;
 import net.kbd2.consolegame.level.object.structure.Wall;
+import net.kbd2.consolegame.util.RandUtil;
+import net.kbd2.consolegame.util.vec.Vec2i;
 
 public class Room {
     public static int UNIT_WIDTH = 32;
@@ -11,25 +14,31 @@ public class Room {
     public final int width;
     public final int height;
 
-    public final int widthUnits;
-    public final int heightUnits;
+    private final QuadNode node;
 
     public final int x;
     public final int y;
 
-    public Room(int x, int y, int widthUnits, int heightUnits) {
-        this.x = x;
-        this.y = y;
+    public Room(QuadNode node, Vec2i position, RoomConfiguration configuration) {
+        this.node = node;
 
-        this.widthUnits = widthUnits;
-        this.heightUnits = heightUnits;
+        this.width = configuration.width;
+        this.height = configuration.height;
 
-        this.width = 20;
-        this.height = 10;
+        Vec2i offset = getRandomOffset();
+
+        this.x = position.getX() * UNIT_WIDTH + offset.getX();
+        this.y = position.getY() * UNIT_HEIGHT + offset.getY();
+    }
+
+    private Vec2i getRandomOffset() {
+        int xRange = (this.node.size * UNIT_WIDTH) - this.width;
+        int yRange = (this.node.size * UNIT_HEIGHT) - this.height;
+        return new Vec2i(RandUtil.from(0, xRange), RandUtil.from(0, yRange));
     }
 
     private void boundsCheck(int x, int y) {
-        if (x < 0 || x >= UNIT_WIDTH || y < 0 || y >= UNIT_HEIGHT) {
+        if (x < 0 || x >= this.width || y < 0 || y >= this.height) {
             throw new IndexOutOfBoundsException("Level access out of bounds!");
         }
     }
@@ -52,5 +61,13 @@ public class Room {
             return new Grass();
         }
         return null;
+    }
+
+    public int getWidthInUnits() {
+        return this.node.size;
+    }
+
+    public int getHeightInUnits() {
+        return this.node.size;
     }
 }

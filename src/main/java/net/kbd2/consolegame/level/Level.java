@@ -48,11 +48,11 @@ public class Level {
         addEntity(this.player, new Position(50, 50));
     }
 
-    public void addRoom(int x, int y, Room room) {
+    public void addRoom(Vec2i position, Room room) {
         this.rooms.add(room);
-        for (int uy = 0; uy < room.heightUnits; uy++) {
-            for (int ux = 0; ux < room.widthUnits; ux++) {
-                this.roomGrid[y + uy][x + ux] = room;
+        for (int uy = 0; uy < room.getHeightInUnits(); uy++) {
+            for (int ux = 0; ux < room.getWidthInUnits(); ux++) {
+                this.roomGrid[position.getY() + uy][position.getX() + ux] = room;
             }
         }
     }
