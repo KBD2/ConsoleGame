@@ -59,7 +59,7 @@ public class ConsoleGame {
         gameLoopExecutor.scheduleAtFixedRate(
                 ConsoleGame::interrupt,
                 0,
-                (long) (1_000_000.0/30.0),
+                (long) (1_000_000.0/60.0),
                 TimeUnit.MICROSECONDS
         );
 

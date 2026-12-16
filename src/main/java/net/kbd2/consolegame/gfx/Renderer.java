@@ -1,23 +1,16 @@
 package net.kbd2.consolegame.gfx;
 
-import com.sun.jna.IntegerType;
-import com.sun.jna.platform.win32.WinDef;
 import net.kbd2.consolegame.ConsoleGame;
 import net.kbd2.consolegame.gfx.sprite.Sprite;
 import net.kbd2.consolegame.level.Level;
 import net.kbd2.consolegame.level.generation.QuadNode;
 import net.kbd2.consolegame.level.object.TileObject;
-import net.kbd2.consolegame.util.RandUtil;
 import net.kbd2.consolegame.util.Rect;
-import net.kbd2.consolegame.util.WinApi;
 import net.kbd2.consolegame.util.vec.Vec2i;
 
 import java.util.Arrays;
 import java.util.LinkedList;
 import java.util.List;
-
-import static net.kbd2.consolegame.gfx.TerminalOutput.TERMINAL_HEIGHT;
-import static net.kbd2.consolegame.gfx.TerminalOutput.TERMINAL_WIDTH;
 
 public class Renderer {
     public static final char BORDER_VERT = '║';
@@ -33,35 +26,25 @@ public class Renderer {
 
     public static final int LOG_NUM_LINES = 10;
 
-    private final TerminalOutput output;
-    private final RenderedChar[][] buffer;
-    private final List<String> logBuffer;
+    private final TerminalOutput output = new TerminalOutput();;
+    private final RenderedChar[][] buffer = new RenderedChar[30][120];;
+    private final List<String> logBuffer = new LinkedList<>();;
 
-    private final Rect gameBorder;
-    private final Rect gameWindow;
+    private final Rect gameBorder = new Rect(0, 0, 59, 29);
+    private final Rect gameWindow = new Rect(1, 1, 58, 28);
 
-    private final Rect infoBorder;
-    private final Rect infoWindow;
+    private final Rect infoBorder = new Rect(59, 0, 119, 18);
+    private final Rect infoWindow = new Rect(60, 1, 118, 17);
 
-    private final Rect logBorder;
-    private final Rect logWindow;
+    private final Rect logBorder = new Rect(59, 18, 119, 29);
+    private final Rect logWindow = new Rect(60, 19, 118, 28);
 
-    private long nanos = -1;
+    private long lastMillis = 0;
+    private int frameCounter = 0;
+    private int lastFrameCount = 0;
 
     public Renderer() {
-        this.buffer = new RenderedChar[30][120];
-        this.output = new TerminalOutput();
         this.output.init();
-        this.logBuffer = new LinkedList<>();
-
-        this.gameBorder = new Rect(0, 0, 59, 29);
-        this.gameWindow = new Rect(1, 1, 58, 28);
-
-        this.infoBorder = new Rect(59, 0, 119, 18);
-        this.infoWindow = new Rect(60, 1, 118, 17);
-
-        this.logBorder = new Rect(59, 18, 119, 29);
-        this.logWindow = new Rect(60, 19, 118, 28);
     }
 
     private void boundsCheck(int x, int y) {
@@ -181,12 +164,14 @@ public class Renderer {
             drawString(this.logWindow.x1, this.logWindow.y2 - i, this.logBuffer.get(i));
         }
 
-        if (this.nanos > -1) {
-            long delta = newNanos - this.nanos;
-            double millis = ((double) delta) / 1_000_000;
-            drawString(this.infoWindow.x1, this.infoWindow.y1 + 2, String.format("%.3f %.1f", millis, 1000.0d / millis));
+        this.frameCounter++;
+        if (System.currentTimeMillis() - this.lastMillis >= 1000) {
+            drawString(this.infoWindow.x1, this.infoWindow.y1 + 3, Integer.toString(this.frameCounter));
+            this.lastMillis = System.currentTimeMillis();
+            this.lastFrameCount = frameCounter;
+            this.frameCounter = 0;
         }
-        this.nanos = newNanos;
+        drawString(this.infoWindow.x1, this.infoWindow.y1 + 3, Integer.toString(this.lastFrameCount));
 
         this.output.output(buffer);
     }

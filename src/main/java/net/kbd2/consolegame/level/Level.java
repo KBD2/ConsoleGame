@@ -19,13 +19,13 @@ public class Level {
     public final int width;
     public final int height;
 
-    private List<Entity> entities;
+    private List<Entity> entities = new LinkedList<>();
 
     private final Player player;
 
     private final Tile[][] tiles;
     private final Room[][] roomGrid;
-    private final List<Room> rooms;
+    private final List<Room> rooms = new ArrayList<>();
 
     public Level(int unitsX, int unitsY) {
         this.unitsX = unitsX;
@@ -40,9 +40,6 @@ public class Level {
         }
 
         this.roomGrid = new Room[this.height][this.width];
-        this.rooms = new ArrayList<>();
-
-        this.entities = new LinkedList<>();
 
         this.player = new Player();
         addEntity(this.player, new Position(50, 50));

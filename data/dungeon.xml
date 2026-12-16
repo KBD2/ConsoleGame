@@ -1,0 +1,40 @@
+<?xml version="1.0"?>
+<roomSet name="Dungeon">
+    <room id="dungeon_small_01">
+        <generation units="1"/>
+        <contents>
+            <layout>
+                WWWWWWWWWWWWWWWWWWWW
+                WW                WW
+                WW                WW
+                WW                WW
+                WW                WW
+                WW                WW
+                WW                WW
+                WW                WW
+                WW                WW
+                WWWWWWWWWWWWWWWWWWWW
+            </layout>
+        </contents>
+    </room>
+    <room id="dungeon_small_02">
+        <generation units="1"/>
+        <contents>
+            <layout>
+                WWWWWWWWWWWWWWWWWWWW
+                WW                WW
+                WW                WW
+                WW                WW
+                WW      WWWW      WW
+                WW      WWWW      WW
+                WW                WW
+                WW                WW
+                WW                WW
+                WWWWWWWWWWWWWWWWWWWW
+            </layout>
+            <objects>
+                <object key="1" type="pickup_test"/>
+            </objects>
+        </contents>
+    </room>
+</roomSet>
