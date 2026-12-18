@@ -10,6 +10,9 @@ import net.kbd2.consolegame.level.generation.LevelGenerator;
 import net.kbd2.consolegame.util.Position;
 import net.kbd2.consolegame.util.WinApi;
 
+import java.text.DateFormat;
+import java.text.SimpleDateFormat;
+import java.util.Date;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
@@ -17,8 +20,6 @@ import java.util.concurrent.atomic.AtomicBoolean;
 
 public class ConsoleGame {
     public static final String TITLE = "Console Game";
-    public static final int WIDTH = 200;
-    public static final int HEIGHT = 100;
 
     private static Renderer renderer;
     private static Level level;
@@ -30,22 +31,26 @@ public class ConsoleGame {
 
     private static int moveCooldown;
 
-    private static boolean genDebug = false;
+    public static Mode mode = Mode.PLAY;
 
+    public enum Mode {
+        PLAY,
+        DEBUG_LOGS
+    }
+
+    private static final DateFormat format = new SimpleDateFormat("hh:mm:ss");
     public static void debug(String message) {
-        System.out.println(message);
+        renderer.debugLog(format.format(new Date()) + " " + message);
     }
 
     static void main() throws InterruptedException {
         renderer = new Renderer();
 
         generator = new LevelGenerator(2);
-        generator.generate();
 
         level = generator.generate();
 
         input = new InputHandler();
-
 
         TerminalOutput.setWindowTitle(TITLE);
 
@@ -64,16 +69,18 @@ public class ConsoleGame {
         );
 
         while (true) {
-            Thread.sleep(0, 1_000);
-            if (flag.get()) {
-                flag.set(false);
-                if (genDebug) {
-                    renderer.renderQuadTree(generator.getTree());
-                } else {
+            Thread.sleep(0, 10_000);
+            if (flag.compareAndSet(true, false)) {
+                try {
                     renderer.render(level);
-                }
-                if (!update()) {
-                    break;
+                    if (mode == Mode.PLAY) {
+                        if (!update()) {
+                            break;
+                        }
+                    }
+                } catch (Exception e) {
+                    debug(e.getMessage());
+                    mode = Mode.DEBUG_LOGS;
                 }
             }
         }
@@ -134,8 +141,18 @@ public class ConsoleGame {
         }
 
         if (input.keyPressed(KeyCode.KEY_G)) {
-            generator.generate();
-            genDebug = true;
+            level = generator.generate();
+        }
+
+        if (input.keyPressed(KeyCode.KEY_X)) {
+            mode = switch(mode) {
+                case PLAY -> Mode.DEBUG_LOGS;
+                case DEBUG_LOGS -> Mode.PLAY;
+            };
+        }
+
+        if (input.keyPressed(KeyCode.KEY_P)) {
+            renderer.nodeDebug = !renderer.nodeDebug;
         }
 
         if (moved && !level.blocks(newPos)) {

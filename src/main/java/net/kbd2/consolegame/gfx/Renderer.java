@@ -5,6 +5,7 @@ import net.kbd2.consolegame.gfx.sprite.Sprite;
 import net.kbd2.consolegame.level.Level;
 import net.kbd2.consolegame.level.generation.QuadNode;
 import net.kbd2.consolegame.level.object.TileObject;
+import net.kbd2.consolegame.level.room.Room;
 import net.kbd2.consolegame.util.Rect;
 import net.kbd2.consolegame.util.vec.Vec2i;
 
@@ -29,6 +30,7 @@ public class Renderer {
     private final TerminalOutput output = new TerminalOutput();;
     private final RenderedChar[][] buffer = new RenderedChar[30][120];;
     private final List<String> logBuffer = new LinkedList<>();;
+    private final List<String> debugLogBuffer = new LinkedList<>();
 
     private final Rect gameBorder = new Rect(0, 0, 59, 29);
     private final Rect gameWindow = new Rect(1, 1, 58, 28);
@@ -43,13 +45,15 @@ public class Renderer {
     private int frameCounter = 0;
     private int lastFrameCount = 0;
 
+    public boolean nodeDebug = false;
+
     public Renderer() {
         this.output.init();
     }
 
     private void boundsCheck(int x, int y) {
-        if (x < 0 || x >= ConsoleGame.WIDTH || y < 0 || y >= ConsoleGame.HEIGHT) {
-            throw new IndexOutOfBoundsException();
+        if (x < 0 || x >= TerminalOutput.TERMINAL_WIDTH || y < 0 || y >= TerminalOutput.TERMINAL_HEIGHT) {
+            throw new IndexOutOfBoundsException(String.format("Out of bounds: (%d, %d)", x, y));
         }
     }
 
@@ -99,14 +103,21 @@ public class Renderer {
         }
     }
 
-    public void log(String message) {
-        int maxLineLength = this.logWindow.width;
+    private void addToLog(List<String> buffer, String message, int maxLength) {
         while (!message.isEmpty()) {
-            int cutoff = Math.min(message.length(), maxLineLength);
+            int cutoff = Math.min(message.length(), maxLength);
             String nextLine = message.substring(0, cutoff);
-            this.logBuffer.addFirst(nextLine);
+            buffer.addFirst(nextLine);
             message = message.substring(cutoff);
         }
+    }
+
+    public void log(String message) {
+        addToLog(this.logBuffer, message, this.logWindow.width);
+    }
+
+    public void debugLog(String message) {
+        addToLog(this.debugLogBuffer, message, TerminalOutput.TERMINAL_WIDTH);
     }
 
     private void drawBorder() {
@@ -127,12 +138,19 @@ public class Renderer {
     }
 
     public void render(Level level) {
-        long newNanos = System.nanoTime();
-
         for (RenderedChar[] row : this.buffer) {
             Arrays.fill(row, null);
         }
 
+        switch (ConsoleGame.mode) {
+            case ConsoleGame.Mode.PLAY -> renderGameScreen(level);
+            case ConsoleGame.Mode.DEBUG_LOGS -> renderDebugLogs();
+        }
+
+        this.output.output(this.buffer);
+    }
+
+    private void renderGameScreen(Level level) {
         drawBorder();
 
         Vec2i player = level.getPlayer().getPosition();
@@ -149,6 +167,12 @@ public class Renderer {
                 if (object != null) {
                     drawSprite(this.gameWindow.x1 + x, this.gameWindow.y1 + y, object.getSprite());
                 }
+                if (this.nodeDebug) {
+                    Room room = level.getRoom(levelX, levelY);
+                    if (room != null) {
+                        setBackground(this.gameWindow.x1 + x, this.gameWindow.y1 + y, room.getNodeDebugColour());
+                    }
+                }
             }
         }
 
@@ -160,8 +184,9 @@ public class Renderer {
             drawString(this.infoWindow.x1, this.infoWindow.y1 + 1, object.getSprite().toString());
         }
 
-        for (int i = 0; i < Math.min(LOG_NUM_LINES, this.logBuffer.size()); i++) {
-            drawString(this.logWindow.x1, this.logWindow.y2 - i, this.logBuffer.get(i));
+        Room room = level.getRoom(player.getX(), player.getY());
+        if (room != null) {
+            drawString(this.infoWindow.x1, this.infoWindow.y1 + 2, room.getConfigId());
         }
 
         this.frameCounter++;
@@ -173,7 +198,15 @@ public class Renderer {
         }
         drawString(this.infoWindow.x1, this.infoWindow.y1 + 3, Integer.toString(this.lastFrameCount));
 
-        this.output.output(buffer);
+        for (int i = 0; i < Math.min(LOG_NUM_LINES, this.logBuffer.size()); i++) {
+            drawString(this.logWindow.x1, this.logWindow.y2 - i, this.logBuffer.get(i));
+        }
+    }
+
+    private void renderDebugLogs() {
+        for (int i = 0; i < Math.min(TerminalOutput.TERMINAL_HEIGHT, this.debugLogBuffer.size()); i++) {
+            drawString(0, TerminalOutput.TERMINAL_HEIGHT - i - 1, this.debugLogBuffer.get(i));
+        }
     }
 
     private void renderNode(QuadNode node, int x, int y) {

@@ -69,6 +69,13 @@ public class Level {
         return this.tiles[y][x];
     }
 
+    public Room getRoom(int x, int y) {
+        if (x < 0 || x >= this.width || y < 0 || y > this.height) {
+            throw new IndexOutOfBoundsException("Tile index out of bounds!");
+        }
+        return this.roomGrid[y / Room.UNIT_HEIGHT][x / Room.UNIT_WIDTH];
+    }
+
     public TileObject getObject(Vec2i pos) {
         return getObject(pos.getX(), pos.getY());
     }

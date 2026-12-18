@@ -1,5 +1,6 @@
 package net.kbd2.consolegame.level.room;
 
+import net.kbd2.consolegame.gfx.Colour;
 import net.kbd2.consolegame.level.generation.QuadNode;
 import net.kbd2.consolegame.level.object.TileObject;
 import net.kbd2.consolegame.level.object.ambient.Grass;
@@ -19,11 +20,14 @@ public class Room {
     public final int x;
     public final int y;
 
+    private final RoomConfiguration configuration;
+
     public Room(QuadNode node, Vec2i position, RoomConfiguration configuration) {
         this.node = node;
+        this.configuration = configuration;
 
-        this.width = configuration.width;
-        this.height = configuration.height;
+        this.width = configuration.getWidth();
+        this.height = configuration.getHeight();
 
         Vec2i offset = getRandomOffset();
 
@@ -45,21 +49,9 @@ public class Room {
 
     public TileObject getObject(int rx, int ry) {
         boundsCheck(rx, ry);
-        if (ry == 0) {
-            return new Wall();
-        }
-        if (ry == this.height - 1) {
-            return new Wall();
-        }
-        if (rx < 2) {
-            return new Wall();
-        }
-        if (rx > this.width - 3) {
-            return new Wall();
-        }
-        if (Math.random() < 0.1) {
-            return new Grass();
-        }
+        char point = this.configuration.getCharacter(rx, ry);
+        if (point == 'W') return new Wall();
+        if (point == ' ' && RandUtil.uniform() < 0.1) return new Grass();
         return null;
     }
 
@@ -69,5 +61,13 @@ public class Room {
 
     public int getHeightInUnits() {
         return this.node.size;
+    }
+
+    public Colour getNodeDebugColour() {
+        return this.node.debugColour;
+    }
+
+    public String getConfigId() {
+        return this.configuration.id;
     }
 }

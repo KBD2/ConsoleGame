@@ -3,10 +3,12 @@ package net.kbd2.consolegame.level.generation;
 import net.kbd2.consolegame.level.Level;
 import net.kbd2.consolegame.level.room.Room;
 import net.kbd2.consolegame.level.room.RoomConfiguration;
+import net.kbd2.consolegame.level.room.RoomSetManager;
 import net.kbd2.consolegame.util.RandUtil;
 import net.kbd2.consolegame.util.vec.Vec2i;
 import org.apache.commons.lang3.tuple.Pair;
 
+import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -15,9 +17,12 @@ import static net.kbd2.consolegame.ConsoleGame.debug;
 public class LevelGenerator {
     private final int exponent;
     private QuadNode tree;
+    private final RoomSetManager manager;
 
     public LevelGenerator(int exponent) {
         this.exponent = Math.clamp(exponent, 1, 4);
+        this.manager = new RoomSetManager(new File("./data/dungeon.xml"));
+        this.manager.loadRooms();
     }
 
     public QuadNode getTree() {
@@ -53,15 +58,8 @@ public class LevelGenerator {
         return flattened;
     }
 
-    public RoomConfiguration getConfiguration(Pair<QuadNode, Vec2i> placement) {
-        QuadNode node = placement.getLeft();
-        Vec2i pos = placement.getRight();
-        return switch(node.size) {
-            case 4 -> RoomConfiguration.LARGE;
-            case 2 -> RoomConfiguration.MEDIUM;
-            case 1 -> RoomConfiguration.SMALL;
-            default -> RoomConfiguration.SMALL;
-        };
+    public RoomConfiguration getConfiguration(QuadNode node) {
+        return this.manager.chooseConfiguration(node);
     }
 
     public Level generate() {
@@ -82,8 +80,9 @@ public class LevelGenerator {
         debug("- Creating rooms");
         for (Pair<QuadNode, Vec2i> pair : mapLeaves(this.tree, 0, 0)) {
             QuadNode node = pair.getLeft();
+            if (node.size == 1 && RandUtil.uniform() < 0.35) continue;
             Vec2i position = pair.getRight();
-            RoomConfiguration configuration = getConfiguration(pair);
+            RoomConfiguration configuration = getConfiguration(node);
             Room room = new Room(node, position, configuration);
             level.addRoom(position, room);
         }
