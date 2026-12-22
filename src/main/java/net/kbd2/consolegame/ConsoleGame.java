@@ -12,6 +12,7 @@ import net.kbd2.consolegame.util.WinApi;
 
 import java.text.DateFormat;
 import java.text.SimpleDateFormat;
+import java.util.Arrays;
 import java.util.Date;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
@@ -46,7 +47,7 @@ public class ConsoleGame {
     static void main() throws InterruptedException {
         renderer = new Renderer();
 
-        generator = new LevelGenerator(2);
+        generator = new LevelGenerator(5);
 
         level = generator.generate();
 
@@ -73,13 +74,11 @@ public class ConsoleGame {
             if (flag.compareAndSet(true, false)) {
                 try {
                     renderer.render(level);
-                    if (mode == Mode.PLAY) {
-                        if (!update()) {
-                            break;
-                        }
+                    if (!update()) {
+                        break;
                     }
                 } catch (Exception e) {
-                    debug(e.getMessage());
+                    debug(e.getMessage() + " " + Arrays.toString(e.getStackTrace()));
                     mode = Mode.DEBUG_LOGS;
                 }
             }
@@ -95,17 +94,40 @@ public class ConsoleGame {
     private static boolean update() {
         input.tick();
 
-        if (moveCooldown > 0) {
-            moveCooldown--;
-            return true;
-        }
-
         if (!WinApi.isTerminalFocused()) {
             return true;
         }
 
         if (input.keyDown(KeyCode.KEY_ESC)) {
             return false;
+        }
+
+        if (input.keyPressed(KeyCode.KEY_G)) {
+            level = generator.generate();
+        }
+
+        if (input.keyPressed(KeyCode.KEY_X)) {
+            mode = switch(mode) {
+                case PLAY -> Mode.DEBUG_LOGS;
+                case DEBUG_LOGS -> Mode.PLAY;
+            };
+        }
+
+        if (input.keyPressed(KeyCode.KEY_P)) {
+            renderer.nodeDebug = !renderer.nodeDebug;
+        }
+
+        if (mode == Mode.PLAY) {
+            updateMovement();
+        }
+
+        return true;
+    }
+
+    private static void updateMovement() {
+        if (moveCooldown > 0) {
+            moveCooldown--;
+            return;
         }
 
         Player player = level.getPlayer();
@@ -140,26 +162,10 @@ public class ConsoleGame {
             }
         }
 
-        if (input.keyPressed(KeyCode.KEY_G)) {
-            level = generator.generate();
-        }
-
-        if (input.keyPressed(KeyCode.KEY_X)) {
-            mode = switch(mode) {
-                case PLAY -> Mode.DEBUG_LOGS;
-                case DEBUG_LOGS -> Mode.PLAY;
-            };
-        }
-
-        if (input.keyPressed(KeyCode.KEY_P)) {
-            renderer.nodeDebug = !renderer.nodeDebug;
-        }
-
         if (moved && !level.blocks(newPos)) {
             player.move(newPos);
             moveCooldown = 0;//3;
         }
-        return true;
     }
 
 }

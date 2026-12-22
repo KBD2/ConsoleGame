@@ -32,4 +32,12 @@ public class Vec2i extends Vec2<Integer> {
         this.y -= y;
         return this;
     }
+
+    public int distSquared(Vec2<? extends Number> other) {
+        return Math.powExact(this.x - other.x.intValue(), 2) + Math.powExact(this.y - other.y.intValue(), 2);
+    }
+
+    public String toString() {
+        return String.format("(%d, %d)", this.x, this.y);
+    }
 }

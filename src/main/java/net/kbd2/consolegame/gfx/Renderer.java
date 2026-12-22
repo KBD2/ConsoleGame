@@ -6,6 +6,7 @@ import net.kbd2.consolegame.level.Level;
 import net.kbd2.consolegame.level.generation.QuadNode;
 import net.kbd2.consolegame.level.object.TileObject;
 import net.kbd2.consolegame.level.room.Room;
+import net.kbd2.consolegame.util.Position;
 import net.kbd2.consolegame.util.Rect;
 import net.kbd2.consolegame.util.vec.Vec2i;
 
@@ -165,7 +166,7 @@ public class Renderer {
                 }
                 TileObject object = level.getObject(levelX, levelY);
                 if (object != null) {
-                    drawSprite(this.gameWindow.x1 + x, this.gameWindow.y1 + y, object.getSprite());
+                    drawSprite(this.gameWindow.x1 + x, this.gameWindow.y1 + y, object.getSprite(level, new Position(levelX, levelY)));
                 }
                 if (this.nodeDebug) {
                     Room room = level.getRoom(levelX, levelY);
@@ -181,7 +182,7 @@ public class Renderer {
         drawString(this.infoWindow.x1, this.infoWindow.y1, String.format("%d, %d", level.getPlayer().getX(), level.getPlayer().getY()));
         TileObject object = level.getObject(level.getPlayer().getX(), level.getPlayer().getY());
         if (object != null) {
-            drawString(this.infoWindow.x1, this.infoWindow.y1 + 1, object.getSprite().toString());
+            drawString(this.infoWindow.x1, this.infoWindow.y1 + 1, object.getSprite(level, level.getPlayer().getPosition()).toString());
         }
 
         Room room = level.getRoom(player.getX(), player.getY());

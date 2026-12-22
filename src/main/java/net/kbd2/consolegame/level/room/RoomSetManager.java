@@ -51,7 +51,7 @@ public class RoomSetManager {
     }
 
     public RoomConfiguration chooseConfiguration(QuadNode node) {
-        List<RoomConfiguration> allowed = this.rooms.values().stream().filter(room -> room.getUnits() == node.size).toList();
+        List<RoomConfiguration> allowed = this.rooms.values().stream().filter(room -> room.getUnits() <= node.size).toList();
         return RandUtil.list(allowed);
     }
 }

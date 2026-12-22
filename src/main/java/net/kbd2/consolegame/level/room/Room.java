@@ -1,16 +1,22 @@
 package net.kbd2.consolegame.level.room;
 
+import net.kbd2.consolegame.ConsoleGame;
 import net.kbd2.consolegame.gfx.Colour;
 import net.kbd2.consolegame.level.generation.QuadNode;
 import net.kbd2.consolegame.level.object.TileObject;
 import net.kbd2.consolegame.level.object.ambient.Grass;
 import net.kbd2.consolegame.level.object.structure.Wall;
+import net.kbd2.consolegame.util.Position;
 import net.kbd2.consolegame.util.RandUtil;
 import net.kbd2.consolegame.util.vec.Vec2i;
 
+import java.util.*;
+
 public class Room {
-    public static int UNIT_WIDTH = 32;
-    public static int UNIT_HEIGHT = 16;
+    public static int UNIT_WIDTH = 16;
+    public static int UNIT_HEIGHT = 8;
+
+    public final UUID id;
 
     public final int width;
     public final int height;
@@ -22,7 +28,11 @@ public class Room {
 
     private final RoomConfiguration configuration;
 
+    private final Map<Vec2i, Character> portalPatchUps = new HashMap<>();
+
     public Room(QuadNode node, Vec2i position, RoomConfiguration configuration) {
+        this.id = UUID.randomUUID();
+
         this.node = node;
         this.configuration = configuration;
 
@@ -33,6 +43,8 @@ public class Room {
 
         this.x = position.getX() * UNIT_WIDTH + offset.getX();
         this.y = position.getY() * UNIT_HEIGHT + offset.getY();
+
+        processPortals();
     }
 
     private Vec2i getRandomOffset() {
@@ -41,17 +53,48 @@ public class Room {
         return new Vec2i(RandUtil.from(0, xRange), RandUtil.from(0, yRange));
     }
 
+    private boolean inBounds(int x, int y) {
+        return x >= 0 && x < this.width && y >= 0 && y < this.height;
+    }
+
     private void boundsCheck(int x, int y) {
         if (x < 0 || x >= this.width || y < 0 || y >= this.height) {
             throw new IndexOutOfBoundsException("Level access out of bounds!");
         }
     }
 
-    public TileObject getObject(int rx, int ry) {
-        boundsCheck(rx, ry);
-        char point = this.configuration.getCharacter(rx, ry);
-        if (point == 'W') return new Wall();
+    private void processPortals() {
+        for (int y = 0; y < this.height ; y++) {
+            for (int x = 0; x < this.width; x++) {
+                char point = this.configuration.getCharacter(x, y);
+                if (point == 'P') {
+                    int[][] deltas = {{-1, 0}, {1, 0}, {0, -1}, {0, 1}};
+                    for (int[] delta : deltas) {
+                        int tx = x + delta[0];
+                        int ty = y + delta[1];
+                        if (!inBounds(tx, ty)) continue;
+                        char testPoint = this.configuration.getCharacter(tx, ty);
+                        if (testPoint == 'W' || testPoint == 'L' || testPoint == 'U') {
+                            this.portalPatchUps.put(new Vec2i(x, y), testPoint);
+                            break;
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    public TileObject getObject(int x, int y) {
+        boundsCheck(x, y);
+        char point = this.configuration.getCharacter(x, y);
+        if (point == 'P') {
+            point = this.portalPatchUps.getOrDefault(new Vec2i(x, y), '?');
+        }
+        if (point == 'W') return new Wall(Wall.Type.FULL);
+        if (point == 'L') return new Wall(Wall.Type.LOWER);
+        if (point == 'U') return new Wall(Wall.Type.UPPER);
         if (point == ' ' && RandUtil.uniform() < 0.1) return new Grass();
+
         return null;
     }
 
@@ -69,5 +112,24 @@ public class Room {
 
     public String getConfigId() {
         return this.configuration.id;
+    }
+
+    public int hashCode() {
+        return this.id.hashCode();
+    }
+
+    public boolean equals(Object other) {
+        if (other instanceof Room room) {
+            return this.id.equals(room.id);
+        }
+        return false;
+    }
+
+    public Position getCentre() {
+        return new Position(this.x + this.width / 2, this.y + this.height / 2);
+    }
+
+    public List<Vec2i> getPortals() {
+        return new ArrayList<>(this.portalPatchUps.keySet());
     }
 }

@@ -1,5 +1,7 @@
 package net.kbd2.consolegame.util.vec;
 
+import java.util.Objects;
+
 public class Vec2<T extends Number> {
     protected T x;
     protected T y;
@@ -27,5 +29,16 @@ public class Vec2<T extends Number> {
 
     public void setY(T y) {
         this.y = y;
+    }
+
+    public int hashCode() {
+        return Objects.hash(this.x, this.y);
+    }
+
+    public boolean equals(Object other) {
+        if (other instanceof Vec2<?> vec) {
+            return this.x == vec.x && this.y == vec.y;
+        }
+        return false;
     }
 }

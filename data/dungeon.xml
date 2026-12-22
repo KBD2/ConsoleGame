@@ -1,27 +1,41 @@
 <?xml version="1.0"?>
 <roomSet name="Dungeon">
-    <room id="dungeon_small_01">
+    <room id="dungeon_tiny_01">
         <generation units="1"/>
         <contents>
             <layout>
-WWWWWWWWWWWWWWWWWWWW
-WW                WW
-WW                WW
-WW                WW
-WW                WW
-WW                WW
-WW                WW
-WW                WW
-WW                WW
-WWWWWWWWWWWWWWWWWWWW
+LLLLLPLLLLLL
+W          W
+W          W
+P          P
+W          W
+W          W
+UUUUUUPUUUUU
+            </layout>
+        </contents>
+    </room>
+    <room id="dungeon_small_01">
+        <generation units="2"/>
+        <contents>
+            <layout>
+WWWWWWWWPWWWWWWWWWW
+W                 W
+W                 W
+W                 W
+W                 W
+W                 W
+W                 W
+W                 W
+W                 W
+WWWWWWWWPWWWWWWWWWW
             </layout>
         </contents>
     </room>
     <room id="dungeon_small_02">
-        <generation units="1"/>
+        <generation units="2"/>
         <contents>
             <layout>
-WWWWWWWWWWWWWWWWWWWWWWWWWWWWWW
+WWWWWWWWWWWWWWWWWWWWWwWWWWWWWW
 WW                          WW
 WW                          WW
 WW                          WW
@@ -30,7 +44,7 @@ WW           WWWW           WW
 WW                          WW
 WW                          WW
 WW                          WW
-WWWWWWWWWWWWWWWWWWWWWWWWWWWWWW
+WWWWWWWWPWWWWWWWWWWWWWWWWWWWWW
             </layout>
             <!--<objects>
                 <object key="1" type="pickup_test"/>
@@ -38,10 +52,10 @@ WWWWWWWWWWWWWWWWWWWWWWWWWWWWWW
         </contents>
     </room>
     <room id="dungeon_med_01">
-        <generation units="2"/>
+        <generation units="4"/>
         <contents>
             <layout>
-WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW
+WWWWPWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW
 WW                                    WW
 WW                                    WW
 WW                                    WW
@@ -60,7 +74,7 @@ WW                                    WW
 WW                                    WW
 WW                                    WW
 WW                                    WW
-WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW
+WWWWWWWWWWWWWWWWWWWWWWWWWWWWPWWWWWWWWWWW
             </layout>
         </contents>
     </room>

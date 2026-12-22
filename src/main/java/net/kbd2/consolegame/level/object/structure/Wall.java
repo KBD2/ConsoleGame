@@ -9,9 +9,21 @@ import net.kbd2.consolegame.util.RandUtil;
 import java.util.List;
 
 public class Wall extends TileObject {
-    public Wall() {
+    public enum Type {
+        FULL,
+        LOWER,
+        UPPER
+    }
+
+    public Wall(Type type) {
         super();
-        this.sprites = new SimpleSpriteProvider('█',
+        char character = switch(type) {
+            case FULL -> '█';
+            case LOWER -> '▄';
+            case UPPER -> '▀';
+        };
+        this.sprites = new SimpleSpriteProvider(
+                character,
                 RandUtil.uniform() < 0.1 ? new Colour(250): new Colour(249)
         );
     }
