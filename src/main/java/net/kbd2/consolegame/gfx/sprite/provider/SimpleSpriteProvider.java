@@ -3,7 +3,7 @@ package net.kbd2.consolegame.gfx.sprite.provider;
 import net.kbd2.consolegame.gfx.Colour;
 import net.kbd2.consolegame.gfx.sprite.Sprite;
 import net.kbd2.consolegame.level.Level;
-import net.kbd2.consolegame.util.Position;
+import net.kbd2.consolegame.util.vec.TilePosition;
 
 public class SimpleSpriteProvider implements ISpriteProvider {
     private final Sprite sprite;
@@ -13,7 +13,7 @@ public class SimpleSpriteProvider implements ISpriteProvider {
     }
 
     @Override
-    public Sprite getSprite(Level level, Position pos) {
+    public Sprite getSprite(Level level, TilePosition pos) {
         return this.sprite;
     }
 }

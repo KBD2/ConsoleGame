@@ -1,18 +1,17 @@
 package net.kbd2.consolegame.level.tile;
 
 import net.kbd2.consolegame.level.object.TileObject;
-import net.kbd2.consolegame.util.Position;
-import net.kbd2.consolegame.util.vec.Vec2i;
+import net.kbd2.consolegame.util.vec.TilePosition;
 
 public class Tile {
-    private final Position position;
+    private final TilePosition position;
     private TileObject object;
 
-    public Tile(Position position) {
+    public Tile(TilePosition position) {
         this.position = position;
     }
 
-    public Vec2i getPosition() {
+    public TilePosition getPosition() {
         return this.position.copy();
     }
 

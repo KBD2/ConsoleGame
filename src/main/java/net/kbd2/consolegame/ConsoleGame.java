@@ -7,8 +7,8 @@ import net.kbd2.consolegame.input.KeyCode;
 import net.kbd2.consolegame.level.Level;
 import net.kbd2.consolegame.level.entity.Player;
 import net.kbd2.consolegame.level.generation.LevelGenerator;
-import net.kbd2.consolegame.util.Position;
 import net.kbd2.consolegame.util.WinApi;
+import net.kbd2.consolegame.util.vec.Position;
 
 import java.text.DateFormat;
 import java.text.SimpleDateFormat;
@@ -21,6 +21,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 
 public class ConsoleGame {
     public static final String TITLE = "Console Game";
+    public static final int FRAMERATE = 60;
 
     private static Renderer renderer;
     private static Level level;
@@ -65,7 +66,7 @@ public class ConsoleGame {
         gameLoopExecutor.scheduleAtFixedRate(
                 ConsoleGame::interrupt,
                 0,
-                (long) (1_000_000.0/60.0),
+                (long) (1_000_000.0 / FRAMERATE),
                 TimeUnit.MICROSECONDS
         );
 
@@ -130,41 +131,43 @@ public class ConsoleGame {
             return;
         }
 
+        //double movePerTick = Player.MAX_SPEED / FRAMERATE;
+
         Player player = level.getPlayer();
         Position newPos = player.getPosition();
         boolean moved = false;
         if (input.keyDown(KeyCode.KEY_A) && player.getX() > 0) {
-            Position testPos = newPos.copy().sub(1, 0);
-            if (!level.blocks(testPos)) {
-                newPos.sub(1, 0);
+            Position testPos = newPos.copy().offset(-1, 0);
+            if (!level.blocks(testPos.toTilePosition(), player)) {
+                newPos = testPos;
                 moved = true;
             }
         }
         if (input.keyDown(KeyCode.KEY_D) && player.getX() < level.width - 1) {
-            Position testPos = newPos.copy().add(1, 0);
-            if (!level.blocks(testPos)) {
-                newPos.add(1, 0);
+            Position testPos = newPos.copy().offset(1, 0);
+            if (!level.blocks(testPos.toTilePosition(), player)) {
+                newPos = testPos;
                 moved = true;
             }
         }
         if (input.keyDown(KeyCode.KEY_W) && player.getY() > 0) {
-            Position testPos = newPos.copy().sub(0, 1);
-            if (!level.blocks(testPos)) {
-                newPos.sub(0, 1);
+            Position testPos = newPos.copy().offset(0, -1);
+            if (!level.blocks(testPos.toTilePosition(), player)) {
+                newPos = testPos;
                 moved = true;
             }
         }
         if (input.keyDown(KeyCode.KEY_S) && player.getY() < level.height - 1) {
-            Position testPos = newPos.copy().add(0, 1);
-            if (!level.blocks(testPos)) {
-                newPos.add(0, 1);
+           Position testPos = newPos.copy().offset(0, 1);
+            if (!level.blocks(testPos.toTilePosition(), player)) {
+                newPos = testPos;
                 moved = true;
             }
         }
 
-        if (moved && !level.blocks(newPos)) {
+        if (moved && !level.blocks(newPos.toTilePosition(), player)) {
             player.move(newPos);
-            moveCooldown = 0;//3;
+            moveCooldown = 5;
         }
     }
 

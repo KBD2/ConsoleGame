@@ -4,10 +4,11 @@ import net.kbd2.consolegame.level.entity.Entity;
 import net.kbd2.consolegame.level.entity.Player;
 import net.kbd2.consolegame.level.generation.Edge;
 import net.kbd2.consolegame.level.object.TileObject;
+import net.kbd2.consolegame.level.object.ambient.Pathway;
 import net.kbd2.consolegame.level.room.Room;
 import net.kbd2.consolegame.level.tile.Tile;
-import net.kbd2.consolegame.util.Position;
-import net.kbd2.consolegame.util.vec.Vec2i;
+import net.kbd2.consolegame.util.vec.Position;
+import net.kbd2.consolegame.util.vec.TilePosition;
 import org.apache.commons.lang3.tuple.Pair;
 
 import java.util.*;
@@ -36,7 +37,7 @@ public class Level {
         this.tiles = new Tile[this.height][this.width];
         for (int y = 0; y < height; y++) {
             for (int x = 0; x < width; x++) {
-                this.tiles[y][x] = new Tile(new Position(x, y));
+                this.tiles[y][x] = new Tile(new TilePosition(x, y));
             }
         }
 
@@ -46,7 +47,7 @@ public class Level {
         addEntity(this.player, new Position(this.width / 2, this.height / 2));
     }
 
-    public void addRoom(Vec2i position, Room room) {
+    public void addRoom(TilePosition position, Room room) {
         this.rooms.put(room.id, room);
         for (int uy = 0; uy < room.getHeightInUnits(); uy++) {
             for (int ux = 0; ux < room.getWidthInUnits(); ux++) {
@@ -63,7 +64,7 @@ public class Level {
         return this.player;
     }
 
-    public boolean inBounds(Position pos) {
+    public boolean inBounds(TilePosition pos) {
         return inBounds(pos.getX(), pos.getY());
     }
 
@@ -71,7 +72,7 @@ public class Level {
         return x >= 0 && x < this.width && y >= 0 && y < this.height;
     }
 
-    public Tile getTile(Position pos) {
+    public Tile getTile(TilePosition pos) {
         return getTile(pos.getX(), pos.getY());
     }
 
@@ -82,6 +83,10 @@ public class Level {
         return this.tiles[y][x];
     }
 
+    public Room getRoom(TilePosition pos) {
+        return getRoom(pos.getX(), pos.getY());
+    }
+
     public Room getRoom(int x, int y) {
         if (x < 0 || x >= this.width || y < 0 || y > this.height) {
             throw new IndexOutOfBoundsException("Tile index out of bounds!");
@@ -89,7 +94,7 @@ public class Level {
         return this.rooms.get(this.roomGrid[y / Room.UNIT_HEIGHT][x / Room.UNIT_WIDTH]);
     }
 
-    public TileObject getObject(Vec2i pos) {
+    public TileObject getObject(TilePosition pos) {
         return getObject(pos.getX(), pos.getY());
     }
 
@@ -100,12 +105,12 @@ public class Level {
         return this.tiles[y][x].getObject();
     }
 
-    public boolean blocks(Vec2i pos) {
-        return blocks(pos.getX(), pos.getY());
+    public boolean blocks(TilePosition pos, Entity entity) {
+        return blocks(pos.getX(), pos.getY(), entity);
     }
 
-    public boolean blocks(int x, int y) {
-        if (true) return false;
+    public boolean blocks(int x, int y, Entity entity) {
+        //if (entity != null) return false;
         TileObject object = getObject(x, y);
         if (object != null) return object.blocks();
         return false;
@@ -115,16 +120,12 @@ public class Level {
         for (Room room : this.rooms.values()) {
             for (int rY = 0; rY < room.height; rY++) {
                 for (int rX = 0; rX < room.width; rX++) {
-                    this.tiles[room.y + rY][room.x + rX].replaceObject(room.getObject(rX, rY));
+                    getTile(room.x + rX, room.y + rY).replaceObject(room.getObject(rX, rY));
                 }
             }
         }
 
-        for (Edge edge : this.passages) {
-            Pair<Vec2i, Vec2i> portals = getBestPortals(edge);
-            this.tiles[portals.getLeft().getY()][portals.getLeft().getX()].replaceObject(null);
-            this.tiles[portals.getRight().getY()][portals.getRight().getX()].replaceObject(null);
-        }
+        placePassages();
 
         /*for (int x = 0; x < this.width; x++) {
             this.tiles[0][x].replaceObject(new Wall());
@@ -136,15 +137,80 @@ public class Level {
         }*/
     }
 
-    private Pair<Vec2i, Vec2i> getBestPortals(Edge edge) {
+    // A*
+    static class PathNode {
+        TilePosition head;
+        TilePosition target;
+        Set<TilePosition> path = new LinkedHashSet<>();
+        int weight = -1;
+
+        public PathNode(TilePosition start, TilePosition target) {
+            this.head = start.copy();
+            this.target = target.copy();
+        }
+
+        public int getWeight() {
+            if (this.weight == -1) this.weight = this.path.size()
+                    + Math.abs(this.head.getX() - target.getX())
+                    + Math.abs(this.head.getY() - target.getY());
+            return this.weight;
+        }
+    }
+
+    private void placePassages() {
+        for (Edge edge : this.passages) {
+            Pair<TilePosition, TilePosition> portals = getBestPortals(edge);
+            getTile(portals.getLeft()).replaceObject(null);
+            getTile(portals.getRight()).replaceObject(null);
+            Set<TilePosition> path = findPath(portals.getLeft(), portals.getRight());
+            if (path != null) {
+                for (TilePosition position : path) {
+                    getTile(position).replaceObject(new Pathway());
+                }
+            }
+        }
+    }
+
+    private Set<TilePosition> findPath(TilePosition start, TilePosition finish) {
+        PriorityQueue<PathNode> queue = new PriorityQueue<>(Comparator.comparingInt(PathNode::getWeight));
+        queue.add(new PathNode(start, finish));
+        Map<TilePosition, PathNode> bestNodes = new HashMap<>();
+        while (!queue.isEmpty()) {
+            PathNode node = queue.poll();
+            int[][] deltas = {{-1, 0}, {1, 0}, {0, -1}, {0, 1}};
+            for (int[] delta : deltas) {
+                TilePosition testPos = node.head.copy().offset(delta[0], delta[1]);
+                if (!inBounds(testPos)) continue;
+                if (getObject(testPos) != null) continue;
+                if (testPos.equals(node.target)) {
+                    Set<TilePosition> path = new LinkedHashSet<>(node.path);
+                    path.add(node.head);
+                    path.add(testPos);
+                    return path;
+                }
+                if (!blocks(testPos, null) && !node.path.contains(testPos)) {
+                    PathNode testNode = new PathNode(testPos, node.target);
+                    testNode.path.addAll(node.path);
+                    testNode.path.add(node.head);
+                    if (!bestNodes.containsKey(testPos) || bestNodes.get(testPos).getWeight() > testNode.getWeight()) {
+                        bestNodes.put(testPos, testNode);
+                    } else continue;
+                    queue.add(testNode);
+                }
+            }
+        }
+        return null;
+    }
+
+    private Pair<TilePosition, TilePosition> getBestPortals(Edge edge) {
         Room a = this.rooms.get(edge.a());
         Room b = this.rooms.get(edge.b());
-        Pair<Vec2i, Vec2i> bestPair = null;
+        Pair<TilePosition, TilePosition> bestPair = null;
         int shortest = Integer.MAX_VALUE;
-        for (Vec2i portal : a.getPortals()) {
-            portal = portal.copy().add(a.x, a.y);
-            for (Vec2i testPortal : b.getPortals()) {
-                testPortal = testPortal.copy().add(new Vec2i(b.x, b.y));
+        for (TilePosition portal : a.getPortals()) {
+            portal = portal.copy().offset(a.x, a.y);
+            for (TilePosition testPortal : b.getPortals()) {
+                testPortal = testPortal.copy().offset(b.x, b.y);
                 int dist = portal.distSquared(testPortal);
                 if (dist < shortest) {
                     shortest = dist;

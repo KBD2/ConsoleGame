@@ -4,11 +4,9 @@ import net.kbd2.consolegame.level.Level;
 import net.kbd2.consolegame.level.room.Room;
 import net.kbd2.consolegame.level.room.RoomConfiguration;
 import net.kbd2.consolegame.level.room.RoomSetManager;
-import net.kbd2.consolegame.util.Position;
+import net.kbd2.consolegame.util.vec.TilePosition;
 import net.kbd2.consolegame.util.RandUtil;
-import net.kbd2.consolegame.util.vec.Vec2i;
 import org.apache.commons.lang3.tuple.Pair;
-import org.jetbrains.annotations.NotNull;
 
 import java.io.File;
 import java.util.*;
@@ -46,9 +44,9 @@ public class LevelGenerator {
         return getMaxIterations(exponent - 1) * 4 + 1;
     }
 
-    private List<Pair<QuadNode, Vec2i>> mapLeaves(QuadNode node, int x, int y) {
-        if (!node.isSubdivided()) return List.of(Pair.of(node, new Vec2i(x, y)));
-        List<Pair<QuadNode, Vec2i>> flattened = new ArrayList<>();
+    private List<Pair<QuadNode, TilePosition>> mapLeaves(QuadNode node, int x, int y) {
+        if (!node.isSubdivided()) return List.of(Pair.of(node, new TilePosition(x, y)));
+        List<Pair<QuadNode, TilePosition>> flattened = new ArrayList<>();
         QuadNode[] children = node.getChildren();
         for (int i = 0; i < 4; i++) {
             int cx = i % 2;
@@ -81,10 +79,10 @@ public class LevelGenerator {
         }
 
         debug("Creating rooms");
-        for (Pair<QuadNode, Vec2i> pair : mapLeaves(this.tree, 0, 0)) {
+        for (Pair<QuadNode, TilePosition> pair : mapLeaves(this.tree, 0, 0)) {
             QuadNode node = pair.getLeft();
             if (node.size == 1 && RandUtil.uniform() < 0.35) continue;
-            Vec2i position = pair.getRight();
+            TilePosition position = pair.getRight();
             RoomConfiguration configuration = getConfiguration(node);
             Room room = new Room(node, position, configuration);
             level.addRoom(position, room);
@@ -95,10 +93,10 @@ public class LevelGenerator {
         Map<UUID, List<Edge>> graph = new HashMap<>();
         List<Room> roomsWithPortals = level.getRooms().stream().filter(room -> !room.getPortals().isEmpty()).toList();
         for (Room room : roomsWithPortals) {
-            Position centre = room.getCentre();
+            TilePosition centre = room.getCentre();
             for (Room other : roomsWithPortals) {
                 if (room.id.equals(other.id)) continue;
-                Position otherCentre = other.getCentre();
+                TilePosition otherCentre = other.getCentre();
                 int distSquared = centre.distSquared(otherCentre);
                 graph.computeIfAbsent(room.id, _ -> new ArrayList<>()).add(new Edge(room.id, other.id, distSquared));
                 graph.computeIfAbsent(other.id, _ -> new ArrayList<>()).add(new Edge(other.id, room.id, distSquared));

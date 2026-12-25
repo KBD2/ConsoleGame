@@ -6,9 +6,8 @@ import net.kbd2.consolegame.level.Level;
 import net.kbd2.consolegame.level.generation.QuadNode;
 import net.kbd2.consolegame.level.object.TileObject;
 import net.kbd2.consolegame.level.room.Room;
-import net.kbd2.consolegame.util.Position;
+import net.kbd2.consolegame.util.vec.TilePosition;
 import net.kbd2.consolegame.util.Rect;
-import net.kbd2.consolegame.util.vec.Vec2i;
 
 import java.util.Arrays;
 import java.util.LinkedList;
@@ -154,9 +153,9 @@ public class Renderer {
     private void renderGameScreen(Level level) {
         drawBorder();
 
-        Vec2i player = level.getPlayer().getPosition();
+        TilePosition playerTilePos = level.getPlayer().getPosition().toTilePosition();
 
-        Vec2i camPos = player.copy().sub(58 / 2, 28 / 2);
+        TilePosition camPos = playerTilePos.copy().offset(-58 / 2, -28 / 2);
         for (int y = 0; y < this.gameWindow.height; y++) {
             for (int x = 0; x < this.gameWindow.width; x++) {
                 int levelX = x + camPos.getX();
@@ -166,7 +165,7 @@ public class Renderer {
                 }
                 TileObject object = level.getObject(levelX, levelY);
                 if (object != null) {
-                    drawSprite(this.gameWindow.x1 + x, this.gameWindow.y1 + y, object.getSprite(level, new Position(levelX, levelY)));
+                    drawSprite(this.gameWindow.x1 + x, this.gameWindow.y1 + y, object.getSprite(level, new TilePosition(levelX, levelY)));
                 }
                 if (this.nodeDebug) {
                     Room room = level.getRoom(levelX, levelY);
@@ -177,15 +176,15 @@ public class Renderer {
             }
         }
 
-        drawSprite(player.getX() - camPos.getX() + this.gameWindow.x1, player.getY() - camPos.getY() + this.gameWindow.y1, new Sprite('X', Colour.WHITE));
+        drawSprite(playerTilePos.getX() - camPos.getX() + this.gameWindow.x1, playerTilePos.getY() - camPos.getY() + this.gameWindow.y1, new Sprite('X', Colour.WHITE));
 
-        drawString(this.infoWindow.x1, this.infoWindow.y1, String.format("%d, %d", level.getPlayer().getX(), level.getPlayer().getY()));
-        TileObject object = level.getObject(level.getPlayer().getX(), level.getPlayer().getY());
+        drawString(this.infoWindow.x1, this.infoWindow.y1, String.format("%.2f, %.2f", level.getPlayer().getX(), level.getPlayer().getY()));
+        TileObject object = level.getObject(level.getPlayer().getPosition().toTilePosition());
         if (object != null) {
-            drawString(this.infoWindow.x1, this.infoWindow.y1 + 1, object.getSprite(level, level.getPlayer().getPosition()).toString());
+            drawString(this.infoWindow.x1, this.infoWindow.y1 + 1, object.getSprite(level, playerTilePos).toString());
         }
 
-        Room room = level.getRoom(player.getX(), player.getY());
+        Room room = level.getRoom(playerTilePos.getX(), playerTilePos.getY());
         if (room != null) {
             drawString(this.infoWindow.x1, this.infoWindow.y1 + 2, room.getConfigId());
         }

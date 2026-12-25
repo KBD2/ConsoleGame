@@ -3,7 +3,7 @@ package net.kbd2.consolegame.gfx.sprite.provider;
 import net.kbd2.consolegame.gfx.Colour;
 import net.kbd2.consolegame.gfx.sprite.Sprite;
 import net.kbd2.consolegame.level.Level;
-import net.kbd2.consolegame.util.Position;
+import net.kbd2.consolegame.util.vec.TilePosition;
 import net.kbd2.consolegame.util.RandUtil;
 
 import java.util.List;
@@ -20,7 +20,7 @@ public class RandomSpriteProvider implements ISpriteProvider {
     }
 
     @Override
-    public Sprite getSprite(Level level, Position pos) {
+    public Sprite getSprite(Level level, TilePosition pos) {
         return this.sprite;
     }
 }

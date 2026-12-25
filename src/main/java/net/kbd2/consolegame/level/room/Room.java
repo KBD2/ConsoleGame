@@ -1,14 +1,13 @@
 package net.kbd2.consolegame.level.room;
 
-import net.kbd2.consolegame.ConsoleGame;
 import net.kbd2.consolegame.gfx.Colour;
 import net.kbd2.consolegame.level.generation.QuadNode;
+import net.kbd2.consolegame.level.object.Air;
 import net.kbd2.consolegame.level.object.TileObject;
 import net.kbd2.consolegame.level.object.ambient.Grass;
 import net.kbd2.consolegame.level.object.structure.Wall;
-import net.kbd2.consolegame.util.Position;
+import net.kbd2.consolegame.util.vec.TilePosition;
 import net.kbd2.consolegame.util.RandUtil;
-import net.kbd2.consolegame.util.vec.Vec2i;
 
 import java.util.*;
 
@@ -28,9 +27,9 @@ public class Room {
 
     private final RoomConfiguration configuration;
 
-    private final Map<Vec2i, Character> portalPatchUps = new HashMap<>();
+    private final Map<TilePosition, Character> portalPatchUps = new HashMap<>();
 
-    public Room(QuadNode node, Vec2i position, RoomConfiguration configuration) {
+    public Room(QuadNode node, TilePosition position, RoomConfiguration configuration) {
         this.id = UUID.randomUUID();
 
         this.node = node;
@@ -39,7 +38,7 @@ public class Room {
         this.width = configuration.getWidth();
         this.height = configuration.getHeight();
 
-        Vec2i offset = getRandomOffset();
+        TilePosition offset = getRandomOffset();
 
         this.x = position.getX() * UNIT_WIDTH + offset.getX();
         this.y = position.getY() * UNIT_HEIGHT + offset.getY();
@@ -47,10 +46,10 @@ public class Room {
         processPortals();
     }
 
-    private Vec2i getRandomOffset() {
+    private TilePosition getRandomOffset() {
         int xRange = (this.node.size * UNIT_WIDTH) - this.width;
         int yRange = (this.node.size * UNIT_HEIGHT) - this.height;
-        return new Vec2i(RandUtil.from(0, xRange), RandUtil.from(0, yRange));
+        return new TilePosition(RandUtil.from(0, xRange), RandUtil.from(0, yRange));
     }
 
     private boolean inBounds(int x, int y) {
@@ -75,7 +74,7 @@ public class Room {
                         if (!inBounds(tx, ty)) continue;
                         char testPoint = this.configuration.getCharacter(tx, ty);
                         if (testPoint == 'W' || testPoint == 'L' || testPoint == 'U') {
-                            this.portalPatchUps.put(new Vec2i(x, y), testPoint);
+                            this.portalPatchUps.put(new TilePosition(x, y), testPoint);
                             break;
                         }
                     }
@@ -88,14 +87,14 @@ public class Room {
         boundsCheck(x, y);
         char point = this.configuration.getCharacter(x, y);
         if (point == 'P') {
-            point = this.portalPatchUps.getOrDefault(new Vec2i(x, y), '?');
+            point = this.portalPatchUps.getOrDefault(new TilePosition(x, y), '?');
         }
         if (point == 'W') return new Wall(Wall.Type.FULL);
         if (point == 'L') return new Wall(Wall.Type.LOWER);
         if (point == 'U') return new Wall(Wall.Type.UPPER);
         if (point == ' ' && RandUtil.uniform() < 0.1) return new Grass();
 
-        return null;
+        return new Air();
     }
 
     public int getWidthInUnits() {
@@ -125,11 +124,11 @@ public class Room {
         return false;
     }
 
-    public Position getCentre() {
-        return new Position(this.x + this.width / 2, this.y + this.height / 2);
+    public TilePosition getCentre() {
+        return new TilePosition(this.x + this.width / 2, this.y + this.height / 2);
     }
 
-    public List<Vec2i> getPortals() {
+    public List<TilePosition> getPortals() {
         return new ArrayList<>(this.portalPatchUps.keySet());
     }
 }

@@ -1,44 +1,55 @@
 package net.kbd2.consolegame.util.vec;
 
-import java.util.Objects;
+public final class Vec2 {
 
-public class Vec2<T extends Number> {
-    protected T x;
-    protected T y;
+    private double x;
+    private double y;
 
-    public Vec2<T> copy() {
-        return new Vec2<>(this.x, this.y);
-    }
-
-    public Vec2(T x, T y) {
+    public Vec2(double x, double y) {
         this.x = x;
         this.y = y;
     }
 
-    public T getX() {
+    public double getX() {
         return x;
     }
 
-    public void setX(T x) {
-        this.x = x;
-    }
-
-    public T getY() {
+    public double getY() {
         return y;
     }
 
-    public void setY(T y) {
+    public void setX(double x) {
+        this.x = x;
+    }
+
+    public void setY(double y) {
         this.y = y;
     }
 
-    public int hashCode() {
-        return Objects.hash(this.x, this.y);
+    public void add(Vec2 other) {
+        this.x += other.x;
+        this.y += other.y;
     }
 
-    public boolean equals(Object other) {
-        if (other instanceof Vec2<?> vec) {
-            return this.x == vec.x && this.y == vec.y;
-        }
-        return false;
+    public void add(double x, double y) {
+        this.x += x;
+        this.y += y;
+    }
+
+    public void multiply(double scale) {
+        this.x *= scale;
+        this.y *= scale;
+    }
+
+    public void cap(double min, double max) {
+        this.x = Math.clamp(this.x, min, max);
+        this.y = Math.clamp(this.y, min, max);
+    }
+
+    @Override
+    public String toString() {
+        return "Vec2[" +
+                "x=" + x + ", " +
+                "y=" + y + ']';
     }
 }
